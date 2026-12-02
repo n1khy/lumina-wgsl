@@ -43,11 +43,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nff747/lumina-wgsl.git"
+    "url": "git+https://github.com/n1khy/lumina-wgsl.git"
   },
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/nff747/lumina-wgsl/issues"
+    "url": "https://github.com/n1khy/lumina-wgsl/issues"
   },
   "homepage": "https://lunarparadox.com"
 }
