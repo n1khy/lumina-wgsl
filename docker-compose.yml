@@ -1,0 +1,6 @@
+services:
+  lumina-wgsl:
+    build: .
+    container_name: lumina-wgsl-dev
+    volumes:
+      - .:/app
