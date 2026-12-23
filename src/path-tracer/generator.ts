@@ -1,12 +1,12 @@
-import { getRayWGSL } from './ray';
-import { getCameraWGSL } from './camera';
-import { getRandomWGSL } from './random';
-import { getMaterialWGSL } from './material';
-import { getSphereWGSL } from './sphere';
-import { getHitRecordWGSL } from './hit';
-import { getBRDFWGSL } from './brdf';
-import { getTracerWGSL } from './tracer';
-import { getComputeWGSL } from './compute';
+import { getRayWGSL } from './ray.js';
+import { getCameraWGSL } from './camera.js';
+import { getRandomWGSL } from './random.js';
+import { getMaterialWGSL } from './material.js';
+import { getSphereWGSL } from './sphere.js';
+import { getHitRecordWGSL } from './hit.js';
+import { getBRDFWGSL } from './brdf.js';
+import { getTracerWGSL } from './tracer.js';
+import { getComputeWGSL } from './compute.js';
 
 export function generatePathTracerWGSL(): string {
   return [

@@ -2,9 +2,9 @@
   "name": "lumina-wgsl",
   "version": "1.0.0",
   "description": "Real-Time WebGPU Volumetric Light Scattering & Eulerian Fluid Solver in WGSL",
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
@@ -45,11 +45,7 @@
     "type": "git",
     "url": "git+https://github.com/n1khy/lumina-wgsl.git"
   },
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/n1khy/lumina-wgsl/issues"
-  },
-  "homepage": "https://lunarparadox.com",
+  "homepage": "https://github.com/n1khy/lumina-wgsl",
   "files": [
     "dist",
     "LICENSE",
@@ -62,7 +58,13 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./path-tracer": {
+      "types": "./dist/path-tracer/index.d.ts",
+      "import": "./dist/path-tracer/index.js",
+      "default": "./dist/path-tracer/index.js"
     }
   }
 }

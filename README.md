@@ -1,126 +1,108 @@
-# Lumina WGSL ⚡
-
-[![Lunar Paradox](https://img.shields.io/badge/Organization-Lunar_Paradox-0a0e1a?style=for-the-badge&logo=probot&logoColor=d7b886)](https://lunarparadox.com)
+# lumina-wgsl
 
 ![Lumina WGSL Banner](assets/banner.jpg)
 
-> **Real-Time WebGPU Volumetric Light Scattering & Eulerian Fluid Solver in WGSL**  
-> Zero-copy, high-throughput Navier-Stokes fluid dynamics and Henyey-Greenstein Mie scattering executing 100% in VRAM.
+WebGPU WGSL compute shaders and TypeScript primitives for 3D Eulerian fluid simulation, volumetric light scattering, and WGSL path-tracer code generation.
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL-cyan.svg)](https://www.w3.org/TR/webgpu/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.4-3178c6.svg)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Tests-Vitest%20Passed-10b981.svg)](tests/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6.svg)](https://www.typescriptlang.org/)
 
----
-
-## 🚀 Key Architectural Features
-
-- **Eulerian Navier-Stokes Grid (3D):** Stable staggered grid velocity advection, central difference divergence, and Jacobi pressure relaxation.
-- **MacCormack Second-Order Advection:** Minimizes numerical diffusion and preserves fine smoke wisps across time.
-- **Vorticity Confinement:** Injects sub-grid rotational energy lost to discretisation: $\vec{f}_v = \epsilon (\vec{N} \times \vec{\omega})\Delta x$.
-- **Henyey-Greenstein Volumetric Scattering:** Ray-marched Mie phase function with exponential Beer-Lambert attenuation and jittered ray offsets.
-- **Zero CPU-VRAM Readback:** The entire simulation, pressure projection, and ray-marching remain in GPU memory for solid 60 FPS performance.
-
----
-
-## 📐 Mathematical Formulation
-
-### 1. Incompressible Navier-Stokes Equations
-$$\frac{\partial \vec{u}}{\partial t} = -(\vec{u} \cdot \nabla)\vec{u} - \frac{1}{\rho}\nabla p + \nu \nabla^2 \vec{u} + \vec{f}$$
-$$\nabla \cdot \vec{u} = 0$$
-
-### 2. Pressure Poisson Equation (Jacobi Relaxation)
-$$\nabla^2 p = \nabla \cdot \vec{u}^*$$
-$$p_{i,j,k}^{(n+1)} = \frac{1}{6} \left( p_{i-1} + p_{i+1} + p_{j-1} + p_{j+1} + p_{k-1} + p_{k+1} - \Delta x^2 (\nabla \cdot \vec{u}^*) \right)$$
-
-### 3. Henyey-Greenstein Mie Phase Function
-$$P(\theta) = \frac{1 - g^2}{4\pi (1 + g^2 - 2g \cos\theta)^{3/2}}$$
-
----
-
-## ⚡ Quick Start
-
-### 👶 Non-Coders (Zero Setup)
-1. Download the repository `.zip` archive or clone it.
-2. Double-click **`examples/index.html`** in Chrome, Brave, or Edge.
-3. Click and drag on the screen to inject fluid smoke and watch real-time volumetric light beams interact with the flow.
-
-### 💻 Developers (TypeScript / Three.js)
+## Installation
 
 ```bash
 npm install lumina-wgsl
 ```
 
-```typescript
-import { LuminaSimulator, VolumetricRenderer } from 'lumina-wgsl';
+Requires Node.js >= 20 and a WebGPU-capable runtime when executing pipelines.
 
-// 1. Initialize WebGPU Device
+## Exported API
+
+### Main entry (`lumina-wgsl`)
+
+- **`FluidGrid`** (`GridDimensions`, `PingPongTexture`)
+  - Allocates 3D ping-pong `GPUTexture`s (`velocity`, `density`, `pressure`) plus `divergence` and `curl` textures.
+  - `FluidGrid.calculateMemoryFootprintBytes(dimensions)` — exact byte estimate using 46 bytes/voxel across the allocated `rgba16float`/`r16float` textures.
+  - `FluidGrid.calculateWorkgroupDispatches(dimensions)` — ceiling dispatch counts for `@workgroup_size(8, 8, 4)`.
+  - `destroy()` — destroys allocated GPU textures.
+- **`LuminaSimulator`** (`SimulatorConfig`)
+  - Creates compute pipelines for advection, divergence, Jacobi pressure relaxation, velocity projection, curl, and vorticity confinement.
+  - `LuminaSimulator.packSimulationParams(config)` — packs simulation parameters into a 64-byte `ArrayBuffer` for WebGPU uniform buffers.
+  - `step(commandEncoder)` — dispatches velocity advection, divergence, Jacobi iterations, pressure projection, and density advection on the GPU.
+  - `getDensityTexture()`, `getVelocityTexture()`, `destroy()`.
+  - Note: `curlPipeline` and `vorticityPipeline` are compiled during init, though `step()` currently runs advection → divergence → Jacobi → projection → density advection.
+- **`VolumetricRenderer`** (`VolumetricLightingConfig`)
+  - Compiles the `volumetricLightShader` compute pipeline and allocates a uniform buffer and linear sampler.
+  - `VolumetricRenderer.packLightingUniforms(config)` — packs lighting configuration into a 64-byte (16-float) `Float32Array`.
+  - `render(commandEncoder, densityTexture, outputTarget, width, height)` — dispatches the compute pass for the target dimensions (`ceil(width / 16)`, `ceil(height / 16)`). Note: bind group wiring for `densityTexture`, `outputTarget`, and `uniformBuffer` is not yet performed inside `render()`.
+- **WGSL shader strings**
+  - `advectShader`
+  - `buoyancyShader`
+  - `divergenceShader`
+  - `jacobiShader`, `projectVelocityShader`
+  - `vorticityShader`, `applyVorticityShader`
+  - `volumetricLightShader`
+
+### Subpath entry (`lumina-wgsl/path-tracer`)
+
+- `generatePathTracerWGSL()` — concatenates the modular path-tracer WGSL generator functions:
+  - `getRandomWGSL()`
+  - `getRayWGSL()`
+  - `getCameraWGSL()`
+  - `getMaterialWGSL()`
+  - `getSphereWGSL()`
+  - `getHitRecordWGSL()`
+  - `getBRDFWGSL()`
+  - `getTracerWGSL()`
+  - `getComputeWGSL()`
+
+## Usage
+
+```ts
+import {
+  FluidGrid,
+  LuminaSimulator,
+  VolumetricRenderer,
+} from 'lumina-wgsl';
+
+const dimensions = { x: 128, y: 128, z: 64 };
+const bytes = FluidGrid.calculateMemoryFootprintBytes(dimensions);
+const workgroups = FluidGrid.calculateWorkgroupDispatches(dimensions);
+
 const adapter = await navigator.gpu.requestAdapter();
-const device = await adapter.requestDevice();
+const device = await adapter!.requestDevice();
 
-// 2. Initialize 3D Fluid Simulator (128x128x64 grid)
 const simulator = new LuminaSimulator(device, {
-  gridDimensions: { x: 128, y: 128, z: 64 },
+  gridDimensions: dimensions,
   jacobiIterations: 24,
+  dt: 0.016,
+  decay: 0.998,
   vorticityScale: 2.5,
   useMacCormack: true,
 });
 
-// 3. Setup Volumetric Light Renderer
-const renderer = new VolumetricRenderer(device);
+const params = LuminaSimulator.packSimulationParams({
+  gridDimensions: dimensions,
+});
 
-function renderLoop() {
-  const commandEncoder = device.createCommandEncoder();
-
-  // Run fluid physics time step (100% in VRAM)
-  simulator.step(commandEncoder);
-
-  // Render ray-marched volumetric scattering to screen
-  renderer.render(
-    commandEncoder,
-    simulator.getDensityTexture(),
-    context.getCurrentTexture().createView(),
-    window.innerWidth,
-    window.innerHeight
-  );
-
-  device.queue.submit([commandEncoder.finish()]);
-  requestAnimationFrame(renderLoop);
-}
-requestAnimationFrame(renderLoop);
+const lightingUniforms = VolumetricRenderer.packLightingUniforms({
+  lightPosition: [10, 20, 30],
+  lightColor: [1.0, 0.9, 0.8],
+  scatteringG: 0.75,
+  absorption: 0.1,
+  densityScale: 1.0,
+  stepCount: 64,
+});
 ```
 
----
-
-## 📊 Performance Benchmarks
-
-| Grid Resolution | Pass Count | VRAM Usage | Frame Time (RTX 4090) | Frame Time (M3 Max) |
-|---|---|---|---|---|
-| **64 × 64 × 32** | 28 passes | 14.2 MB | 0.38 ms | 0.84 ms |
-| **128 × 128 × 64** | 28 passes | 68.5 MB | 1.12 ms | 2.45 ms |
-| **256 × 256 × 128** | 28 passes | 312.0 MB | 4.60 ms | 9.80 ms |
-
----
-
-## 🧪 Running Unit Tests
+## Development
 
 ```bash
-npm test
+npm run build   # Compile TypeScript (NodeNext ESM) to dist/
+npm test        # Run Vitest suite
+npm run demo    # Serve examples/index.html
 ```
-
-Verifies:
-- WGSL shader syntax integrity across all compute passes
-- Divergence-free vector field verification
-- Workgroup partitioning mathematics
-- Jacobi relaxation convergence
-
----
 
 ## License
 
-This project is licensed under the [Apache-2.0 License](LICENSE).
-
----
-
-*A component of the [Lunar Paradox](https://lunarparadox.com) applied systems & graphics laboratory. Engineered by n1khy.*
+Apache-2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
