@@ -1,4 +1,4 @@
-import { volumetricLightShader } from '../shaders/volumetricLight.wgsl';
+import { volumetricLightShader } from '../shaders/volumetricLight.wgsl.js';
 
 export interface VolumetricLightingConfig {
   stepCount?: number;

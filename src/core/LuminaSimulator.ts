@@ -1,8 +1,8 @@
-import { FluidGrid, GridDimensions } from './FluidGrid';
-import { advectShader } from '../shaders/advect.wgsl';
-import { divergenceShader } from '../shaders/divergence.wgsl';
-import { jacobiShader, projectVelocityShader } from '../shaders/jacobi.wgsl';
-import { vorticityShader, applyVorticityShader } from '../shaders/vorticity.wgsl';
+import { FluidGrid, GridDimensions } from './FluidGrid.js';
+import { advectShader } from '../shaders/advect.wgsl.js';
+import { divergenceShader } from '../shaders/divergence.wgsl.js';
+import { jacobiShader, projectVelocityShader } from '../shaders/jacobi.wgsl.js';
+import { vorticityShader, applyVorticityShader } from '../shaders/vorticity.wgsl.js';
 
 export interface SimulatorConfig {
   gridDimensions: GridDimensions;
